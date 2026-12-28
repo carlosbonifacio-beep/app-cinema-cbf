@@ -5,6 +5,15 @@ from programacion.models import Funcion
 from ventas.models import Entrada, SnackCompra
 from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
+from django.db.models import Count
+from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
+from .serializers import (
+    PeliculaSerializer,
+    EntradaSerializer,
+    SnackCompraSerializer,
+    PeliculaTopVendidaSerializer,
+)
 
 def lista_cartelera(request):
     peliculas = Pelicula.objects.all().order_by('titulo')
@@ -155,3 +164,57 @@ class FuncionesNoDisponiblesView(ListView):
         context['titulo'] = 'Funciones No Disponibles'
         context['total'] = context['funciones'].count()
         return context
+
+# Reforzamiento 04 - APIs REST con DRF y JWT
+
+# a) Listado, búsqueda y creación de películas (/api/peliculas/)
+class PeliculaListCreateAPIView(generics.ListCreateAPIView):
+    serializer_class = PeliculaSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = Pelicula.objects.all().order_by('titulo')
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            queryset = queryset.filter(titulo__icontains=search)
+        return queryset
+
+
+# b) Detalle, actualización y eliminación de películas (/api/peliculas/<int:pk>/)
+class PeliculaRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Pelicula.objects.all()
+    serializer_class = PeliculaSerializer
+    permission_classes = [IsAuthenticated]
+
+
+# c) Listado y creación de entradas (/api/entradas/)
+class EntradaListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Entrada.objects.all()
+    serializer_class = EntradaSerializer
+    permission_classes = [IsAuthenticated]
+
+
+# Ejercicio 3: Búsqueda de compras de snacks (/api/snacks/)
+class SnackCompraListAPIView(generics.ListAPIView):
+    serializer_class = SnackCompraSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = SnackCompra.objects.all()
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            queryset = queryset.filter(producto__icontains=search)
+        return queryset
+
+
+# Ejercicio 4: Películas más vendidas (/api/peliculas/top-vendidas/)
+class PeliculasTopVendidasAPIView(generics.ListAPIView):
+    serializer_class = PeliculaTopVendidaSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            Pelicula.objects.filter(funcion__entrada__vendido=True)
+            .annotate(total_entradas_vendidas=Count('funcion__entrada'))
+            .order_by('-total_entradas_vendidas')
+        )

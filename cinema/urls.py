@@ -1,3 +1,14 @@
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+)
+from cartelera.views import (
+    PeliculaListCreateAPIView,
+    PeliculaRetrieveUpdateDestroyAPIView,
+    EntradaListCreateAPIView,
+    SnackCompraListAPIView,
+    PeliculasTopVendidasAPIView,
+)
 from django.contrib import admin
 from django.urls import path, include
 from cartelera import views as cartelera_views
@@ -36,4 +47,15 @@ urlpatterns = [
     path('funciones/economicas/', FuncionesEconomicasView.as_view(), name='funciones_economicas'),
     path('funciones/premium/', FuncionesPremiumView.as_view(), name='funciones_premium'),
     path('funciones/no-disponibles/', FuncionesNoDisponiblesView.as_view(), name='funciones_no_disponibles'),
+
+    # Reforzamiento 04 - JWT
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+
+    # Reforzamiento 04 - APIs REST (DRF)
+    path('api/peliculas/', PeliculaListCreateAPIView.as_view(), name='api_pelicula_list_create'),
+    path('api/peliculas/top-vendidas/', PeliculasTopVendidasAPIView.as_view(), name='api_peliculas_top_vendidas'),
+    path('api/peliculas/<int:pk>/', PeliculaRetrieveUpdateDestroyAPIView.as_view(), name='api_pelicula_detail'),
+    path('api/entradas/', EntradaListCreateAPIView.as_view(), name='api_entrada_list_create'),
+    path('api/snacks/', SnackCompraListAPIView.as_view(), name='api_snack_list'),
 ]
