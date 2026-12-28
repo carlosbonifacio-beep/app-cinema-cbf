@@ -3,6 +3,8 @@ from django.shortcuts import render
 from .models import Pelicula
 from programacion.models import Funcion
 from ventas.models import Entrada, SnackCompra
+from django.urls import reverse_lazy
+from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 
 def lista_cartelera(request):
     peliculas = Pelicula.objects.all().order_by('titulo')
@@ -51,26 +53,105 @@ def cine_estadisticas(request):
     return render(request, 'cartelera/cine_estadisticas.html', context)
 
 # Ejercicio 3: Clasificación de funciones
-def funciones_economicas(request):
-    funciones = Funcion.objects.filter(precio__lte=15, estado='activa').order_by('precio')
-    return render(request, 'cartelera/funciones_list.html', {
-        'titulo': 'Funciones Económicas (≤ S/ 15 - Activas)',
-        'funciones': funciones,
-        'total': funciones.count(),
-    })
+# Reforzamiento 03 - Ejercicio 1: Listado y búsqueda de películas (CBV)
+class PeliculaListView(ListView):
+    model = Pelicula
+    template_name = 'cartelera/pelicula_list.html'
+    context_object_name = 'peliculas'
 
-def funciones_premium(request):
-    funciones = Funcion.objects.filter(precio__gt=15, estado='activa').order_by('-precio')
-    return render(request, 'cartelera/funciones_list.html', {
-        'titulo': 'Funciones Premium (> S/ 15 - Activas)',
-        'funciones': funciones,
-        'total': funciones.count(),
-    })
+    def get_queryset(self):
+        queryset = Pelicula.objects.all().order_by('titulo')
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            queryset = queryset.filter(titulo__icontains=q)
+        return queryset
 
-def funciones_no_disponibles(request):
-    funciones = Funcion.objects.exclude(estado='activa')
-    return render(request, 'cartelera/funciones_list.html', {
-        'titulo': 'Funciones No Disponibles',
-        'funciones': funciones,
-        'total': funciones.count(),
-    })
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['q'] = self.request.GET.get('q', '').strip()
+        context['total'] = context['peliculas'].count()
+        return context
+
+
+# Reforzamiento 03 - Ejercicio 2: Mantenimiento CRUD de películas (CBV)
+class PeliculaDetailView(DetailView):
+    model = Pelicula
+    template_name = 'cartelera/pelicula_detail.html'
+    context_object_name = 'pelicula'
+
+
+class PeliculaCreateView(CreateView):
+    model = Pelicula
+    fields = '__all__'
+    template_name = 'cartelera/pelicula_form.html'
+    success_url = reverse_lazy('pelicula_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['titulo'] = 'Registrar película'
+        return context
+
+
+class PeliculaUpdateView(UpdateView):
+    model = Pelicula
+    fields = '__all__'
+    template_name = 'cartelera/pelicula_form.html'
+    success_url = reverse_lazy('pelicula_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['titulo'] = 'Editar película'
+        return context
+
+
+class PeliculaDeleteView(DeleteView):
+    model = Pelicula
+    template_name = 'cartelera/pelicula_confirm_delete.html'
+    context_object_name = 'pelicula'
+    success_url = reverse_lazy('pelicula_list')
+
+
+# Reforzamiento 03 - Ejercicio 3: Clasificación de funciones (CBV)
+class FuncionesEconomicasView(ListView):
+    model = Funcion
+    template_name = 'cartelera/funciones_list.html'
+    context_object_name = 'funciones'
+
+    def get_queryset(self):
+        return Funcion.objects.filter(precio__lte=15, estado='activa').order_by('precio')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['titulo'] = 'Funciones Económicas (≤ S/ 15 - Activas)'
+        context['total'] = context['funciones'].count()
+        return context
+
+
+class FuncionesPremiumView(ListView):
+    model = Funcion
+    template_name = 'cartelera/funciones_list.html'
+    context_object_name = 'funciones'
+
+    def get_queryset(self):
+        return Funcion.objects.filter(precio__gt=15, estado='activa').order_by('-precio')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['titulo'] = 'Funciones Premium (> S/ 15 - Activas)'
+        context['total'] = context['funciones'].count()
+        return context
+
+
+class FuncionesNoDisponiblesView(ListView):
+    model = Funcion
+    template_name = 'cartelera/funciones_list.html'
+    context_object_name = 'funciones'
+
+    def get_queryset(self):
+        return Funcion.objects.exclude(estado='activa')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['titulo'] = 'Funciones No Disponibles'
+        context['total'] = context['funciones'].count()
+        return context
